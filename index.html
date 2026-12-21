@@ -69,6 +69,7 @@ progress::-moz-progress-bar { background: #38785d; }
 }
 .card .face { font-size: clamp(25px, 5.9vw, 51px); line-height: 1.15; }
 .card .pinyin { font-size: clamp(16px, 3.4vw, 34px); overflow-wrap: anywhere; }
+.card .english { font-size: clamp(14px, 2.8vw, 32px); overflow-wrap: anywhere; max-width: 100%; }
 .card.open { background: var(--paper); color: #263d34; border-color: #d4c49e; box-shadow: 0 4px #d4c49e; }
 .card.matched { background: #dfefdb; color: #254f41; border-color: #a1bc9e; box-shadow: 0 4px #a1bc9e; cursor: default; }
 .card.miss { background: #ffe8d6; border-color: #dfa482; box-shadow: 0 4px #dfa482; }
@@ -79,6 +80,8 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
 #word-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 6px; padding: 0; margin: 0 0 12px; }
 #word-list li { display: flex; align-items: baseline; gap: 7px; padding: 6px 9px; border-radius: 9px; background: #f1f4eb; }
 #word-list b { font-size: 1.3rem; }
+#hsk-source { margin-bottom: 12px; }
+#hsk-source a { color: var(--forest); }
 @media (max-width: 660px) {
   .configuration { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .board-head { align-items: flex-start; }
@@ -94,29 +97,34 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
   <header>
     <div>
       <h1>Flip &amp; Find</h1>
-      <p class="subtitle"><span lang="zh-Hans">汉字配对</span> · Chinese memory game</p>
+<p class="subtitle"><span lang="zh-Hans">汉字配对</span> · HSK 1 Chinese memory game</p>
     </div>
     <span class="brand-tile" aria-hidden="true">月</span>
   </header>
   <section class="configuration" aria-label="Round settings">
     <label>Deck
       <select id="theme">
-        <option value="nature">Nature</option>
-        <option value="animals">Animals</option>
-        <option value="food">Food</option>
-        <option value="numbers">Numbers</option>
-        <option value="colors">Colors</option>
-        <option value="body">Body parts</option>
-        <option value="clothes">Clothes</option>
-        <option value="school">School</option>
-        <option value="actions">Everyday actions</option>
+        <optgroup id="hsk-options" label="HSK 1 · 246 characters"></optgroup>
+        <optgroup label="Original picture decks">
+          <option value="nature">Nature</option>
+          <option value="animals">Animals</option>
+          <option value="food">Food</option>
+          <option value="numbers">Numbers</option>
+          <option value="colors">Colors</option>
+          <option value="body">Body parts</option>
+          <option value="clothes">Clothes</option>
+          <option value="school">School</option>
+          <option value="actions">Everyday actions</option>
+        </optgroup>
       </select>
     </label>
     <label>Match
       <select id="mode">
         <option value="character">Characters</option>
-        <option value="picture" selected>Pictures</option>
+        <option value="picture">Pictures</option>
         <option value="pinyin">Pinyin</option>
+        <option value="english" selected>English</option>
+        <option value="listening">Listening</option>
       </select>
     </label>
     <label>Pairs
@@ -142,8 +150,9 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
     <button class="secondary" id="voice" type="button" aria-pressed="false">Voice <span id="voice-state" aria-hidden="true"></span></button>
   </div>
   <details>
-    <summary>Study this deck</summary>
+    <summary id="study-summary">Study this deck</summary>
     <ul id="word-list"></ul>
+    <p id="hsk-source"><a href="https://hanzifeed.com/hsk/hsk-1/">HSK 1 character list</a></p>
   </details>
 </main>
 <script>
@@ -204,13 +213,343 @@ const themes = {
     ['写字', 'xiě zì', '✍️', 'write'], ['唱歌', 'chàng gē', '🎤', 'sing'],
   ],
 };
+const hskDecks = {
+  hskNumbers: {
+    label: "Numbers & counting",
+    entries: [
+      ["零","líng","zero"],
+      ["一","yī","one"],
+      ["二","èr","two"],
+      ["三","sān","three"],
+      ["四","sì","four"],
+      ["五","wǔ","five"],
+      ["六","liù","six"],
+      ["七","qī","seven"],
+      ["八","bā","eight"],
+      ["九","jiǔ","nine"],
+      ["十","shí","ten"],
+      ["百","bǎi","hundred"],
+      ["千","qiān","thousand"],
+      ["两","liǎng","two of something"],
+      ["半","bàn","half"],
+      ["第","dì","number"],
+      ["几","jǐ","how many?","几个"],
+      ["号","hào","number or date"],
+      ["个","gè","general counter","一个"],
+      ["件","jiàn","counter for items","一件"],
+      ["只","zhī","counter for animals","一只"],
+      ["本","běn","counter for books","一本"],
+      ["条","tiáo","counter for long items","一条"],
+      ["块","kuài","piece or yuan","一块"],
+    ],
+  },
+  hskPeople: {
+    label: "People & family",
+    entries: [
+      ["人","rén","person"],
+      ["我","wǒ","I or me"],
+      ["你","nǐ","you"],
+      ["您","nín","you, politely"],
+      ["他","tā","he"],
+      ["她","tā","she"],
+      ["它","tā","it"],
+      ["男","nán","male"],
+      ["女","nǚ","female"],
+      ["爸","bà","dad","爸爸"],
+      ["妈","mā","mom","妈妈"],
+      ["哥","gē","older brother","哥哥"],
+      ["姐","jiě","older sister","姐姐"],
+      ["弟","dì","younger brother","弟弟"],
+      ["妹","mèi","younger sister","妹妹"],
+      ["奶","nǎi","grandma","奶奶"],
+      ["子","zǐ","child or son","子女"],
+      ["孩","hái","child","孩子"],
+      ["儿","ér","son or child","儿子"],
+      ["朋","péng","friend or companion","朋友"],
+      ["友","yǒu","friend"],
+      ["客","kè","guest"],
+    ],
+  },
+  hskTime: {
+    label: "Time & dates",
+    entries: [
+      ["日","rì","day or sun"],
+      ["月","yuè","month or moon"],
+      ["年","nián","year"],
+      ["岁","suì","years old"],
+      ["天","tiān","day"],
+      ["时","shí","hour or time"],
+      ["分","fēn","minute","分钟"],
+      ["钟","zhōng","clock"],
+      ["点","diǎn","o’clock","一点"],
+      ["期","qī","period"],
+      ["今","jīn","today","今天"],
+      ["昨","zuó","yesterday","昨天"],
+      ["明","míng","tomorrow","明天"],
+      ["早","zǎo","early or morning"],
+      ["午","wǔ","noon"],
+      ["晚","wǎn","evening or late"],
+      ["现","xiàn","now","现在"],
+      ["先","xiān","first"],
+      ["再","zài","again"],
+      ["常","cháng","often"],
+      ["还","hái","still or also","还有"],
+      ["候","hòu","time","时候"],
+    ],
+  },
+  hskFood: {
+    label: "Food & drink",
+    entries: [
+      ["水","shuǐ","water"],
+      ["茶","chá","tea"],
+      ["米","mǐ","uncooked rice"],
+      ["饭","fàn","cooked rice or meal"],
+      ["菜","cài","vegetable or dish"],
+      ["果","guǒ","fruit"],
+      ["苹","píng","apple","苹果"],
+      ["蛋","dàn","egg"],
+      ["鸡","jī","chicken"],
+      ["牛","niú","cow"],
+      ["面","miàn","noodles","面条"],
+      ["杯","bēi","cup"],
+      ["吃","chī","eat"],
+      ["喝","hē","drink"],
+    ],
+  },
+  hskHome: {
+    label: "Home & everyday things",
+    entries: [
+      ["家","jiā","home or family"],
+      ["房","fáng","house or room"],
+      ["间","jiān","room","房间"],
+      ["桌","zhuō","table","桌子"],
+      ["椅","yǐ","chair","椅子"],
+      ["床","chuáng","bed"],
+      ["衣","yī","clothing"],
+      ["服","fú","clothes","衣服"],
+      ["穿","chuān","put on or wear"],
+      ["包","bāo","bag","书包"],
+      ["机","jī","machine"],
+      ["电","diàn","electricity"],
+      ["脑","nǎo","brain or mind"],
+      ["视","shì","look or view"],
+      ["影","yǐng","image or shadow"],
+      ["开","kāi","open or turn on"],
+    ],
+  },
+  hskSchool: {
+    label: "School, work & language",
+    entries: [
+      ["学","xué","learn"],
+      ["校","xiào","school","学校"],
+      ["生","shēng","student","学生"],
+      ["师","shī","teacher","老师"],
+      ["班","bān","class group"],
+      ["课","kè","lesson"],
+      ["书","shū","book"],
+      ["读","dú","read"],
+      ["写","xiě","write"],
+      ["字","zì","written character"],
+      ["题","tí","question or exercise"],
+      ["习","xí","practice"],
+      ["文","wén","written language"],
+      ["语","yǔ","spoken language"],
+      ["汉","hàn","Chinese","汉语"],
+      ["认","rèn","recognize"],
+      ["识","shí","know","认识"],
+      ["工","gōng","work or labor"],
+      ["作","zuò","work","工作"],
+      ["事","shì","matter or task"],
+    ],
+  },
+  hskTalk: {
+    label: "Talking & asking",
+    entries: [
+      ["说","shuō","speak or say"],
+      ["话","huà","speech or words"],
+      ["听","tīng","listen"],
+      ["问","wèn","ask"],
+      ["请","qǐng","please or invite"],
+      ["谢","xiè","thank","谢谢"],
+      ["叫","jiào","call or be called"],
+      ["名","míng","name"],
+      ["谁","shéi","who?"],
+      ["什","shén","what","什么"],
+      ["么","me","ending","怎么"],
+      ["怎","zěn","how","怎么"],
+      ["样","yàng","kind or manner"],
+      ["哪","nǎ","which?","哪个"],
+      ["吗","ma","yes-or-no question ending","好吗"],
+      ["呢","ne","follow-up question ending","你呢"],
+      ["吧","ba","suggestion ending","走吧"],
+      ["喂","wèi","hello on the phone"],
+    ],
+  },
+  hskPlaces: {
+    label: "Places, directions & travel",
+    entries: [
+      ["国","guó","country"],
+      ["中","zhōng","middle or China"],
+      ["上","shàng","up or above"],
+      ["下","xià","down or below"],
+      ["里","lǐ","inside"],
+      ["外","wài","outside"],
+      ["前","qián","in front"],
+      ["后","hòu","behind"],
+      ["东","dōng","east"],
+      ["西","xī","west"],
+      ["边","biān","side"],
+      ["道","dào","way or road"],
+      ["院","yuàn","courtyard"],
+      ["车","chē","vehicle"],
+      ["来","lái","come"],
+      ["去","qù","go"],
+      ["到","dào","arrive"],
+      ["回","huí","return"],
+      ["出","chū","go out"],
+      ["起","qǐ","get up"],
+      ["飞","fēi","fly"],
+      ["坐","zuò","sit or ride"],
+      ["住","zhù","live or stay"],
+    ],
+  },
+  hskShopping: {
+    label: "Shopping & money",
+    entries: [
+      ["买","mǎi","buy"],
+      ["卖","mài","sell"],
+      ["租","zū","rent"],
+      ["钱","qián","money"],
+      ["元","yuán","yuan"],
+      ["贵","guì","expensive"],
+      ["宜","yí","suitable","适宜"],
+      ["便","pián","inexpensive","便宜"],
+      ["商","shāng","commerce"],
+      ["市","shì","market or city"],
+      ["超","chāo","super","超市"],
+      ["司","sī","company","公司"],
+      ["公","gōng","public"],
+      ["给","gěi","give"],
+      ["找","zhǎo","look for or give change"],
+      ["关","guān","shut or switch off"],
+    ],
+  },
+  hskNature: {
+    label: "Nature, weather & animals",
+    entries: [
+      ["火","huǒ","fire"],
+      ["雨","yǔ","rain"],
+      ["雪","xuě","snow"],
+      ["星","xīng","star"],
+      ["气","qì","air or weather"],
+      ["热","rè","hot"],
+      ["冷","lěng","cold"],
+      ["白","bái","white"],
+      ["猫","māo","cat"],
+      ["狗","gǒu","dog"],
+    ],
+  },
+  hskHealth: {
+    label: "Body, health & free time",
+    entries: [
+      ["口","kǒu","mouth"],
+      ["手","shǒu","hand"],
+      ["医","yī","medicine"],
+      ["病","bìng","illness"],
+      ["士","shì","nurse","护士"],
+      ["休","xiū","rest","休息"],
+      ["息","xī","breath"],
+      ["睡","shuì","sleep"],
+      ["觉","jiào","a period of sleep","睡觉"],
+      ["玩","wán","play"],
+      ["唱","chàng","sing"],
+      ["歌","gē","song"],
+      ["打","dǎ","hit or play a game"],
+      ["看","kàn","look or watch"],
+      ["见","jiàn","see or meet"],
+    ],
+  },
+  hskFeelings: {
+    label: "Feelings, actions & abilities",
+    entries: [
+      ["爱","ài","love"],
+      ["想","xiǎng","think or would like"],
+      ["喜","xǐ","like","喜欢"],
+      ["欢","huān","joy"],
+      ["兴","xìng","happy","高兴"],
+      ["忙","máng","busy"],
+      ["知","zhī","know"],
+      ["会","huì","know how"],
+      ["能","néng","be able to"],
+      ["可","kě","may or can"],
+      ["要","yào","want or need"],
+      ["有","yǒu","have"],
+      ["做","zuò","do or make"],
+      ["得","dé","get or obtain","得到"],
+      ["系","xì","connect or relate","关系"],
+      ["同","tóng","same"],
+      ["对","duì","correct"],
+    ],
+  },
+  hskDescriptions: {
+    label: "Describing things",
+    entries: [
+      ["好","hǎo","good"],
+      ["大","dà","big"],
+      ["小","xiǎo","small"],
+      ["多","duō","many"],
+      ["少","shǎo","few","多少"],
+      ["高","gāo","tall or high"],
+      ["老","lǎo","old"],
+      ["新","xīn","new"],
+      ["漂","piào","pretty","漂亮"],
+      ["亮","liàng","bright"],
+      ["正","zhèng","straight or right"],
+      ["真","zhēn","really"],
+      ["很","hěn","very"],
+      ["太","tài","too or extremely"],
+      ["些","xiē","some","一些"],
+    ],
+  },
+  hskGrammar: {
+    label: "Grammar & connecting words",
+    entries: [
+      ["是","shì","be or is"],
+      ["在","zài","be at"],
+      ["这","zhè","this"],
+      ["那","nà","that","那个"],
+      ["和","hé","and"],
+      ["的","de","possession marker","我的"],
+      ["了","le","completed action marker","好了"],
+      ["们","men","people plural ending","我们"],
+      ["也","yě","also"],
+      ["都","dōu","all"],
+      ["不","bù","not"],
+      ["没","méi","haven’t or didn’t","没有"],
+      ["非","fēi","non- or not","非常"],
+      ["以","yǐ","use or by means of","可以"],
+    ],
+  },
+};
 const instructions = {
   character: 'Find two cards with the same Chinese word.',
   picture: 'Match each Chinese word to its picture.',
   pinyin: 'Match each Chinese word to its pinyin.',
+  english: 'Match each Chinese word to its English meaning.',
+  listening: 'Match each Chinese word to what you hear. Tap a speaker card to hear it again.',
 };
 const theme = document.querySelector('#theme');
+const hskOptions = document.querySelector('#hsk-options');
+for (const [key, deck] of Object.entries(hskDecks)) {
+  const option = document.createElement('option');
+  option.value = key;
+  option.textContent = deck.label;
+  hskOptions.append(option);
+}
+theme.value = 'hskNumbers';
 const mode = document.querySelector('#mode');
+const picturesOption = mode.querySelector('[value="picture"]');
+const listeningOption = mode.querySelector('[value="listening"]');
 const size = document.querySelector('#size');
 const board = document.querySelector('#board');
 const progress = document.querySelector('#progress');
@@ -219,12 +558,26 @@ const movesLabel = document.querySelector('#moves');
 const status = document.querySelector('#status');
 const instruction = document.querySelector('#instruction');
 const wordList = document.querySelector('#word-list');
+const studySummary = document.querySelector('#study-summary');
+const hskSource = document.querySelector('#hsk-source');
 const voice = document.querySelector('#voice');
 const voiceState = document.querySelector('#voice-state');
 const synth = window.speechSynthesis;
 voice.disabled = !synth || typeof SpeechSynthesisUtterance !== 'function';
+listeningOption.disabled = voice.disabled;
 let voiceOn = !voice.disabled;
 let round;
+const queues = new Map();
+const wordsByDeck = Object.fromEntries(Object.entries(themes).map(
+  ([key, entries]) => [key, entries.map(
+    ([character, pinyin, picture, meaning]) => ({ character, pinyin, picture, meaning })
+  )]
+));
+for (const [key, { entries }] of Object.entries(hskDecks)) {
+  wordsByDeck[key] = entries.map(
+    ([character, pinyin, meaning, example]) => ({ character, pinyin, meaning, example })
+  );
+}
 
 function shuffle(cards) {
   for (let i = cards.length - 1; i > 0; i--) {
@@ -232,6 +585,37 @@ function shuffle(cards) {
     [cards[i], cards[j]] = [cards[j], cards[i]];
   }
   return cards;
+}
+
+function drawWords(deck, match, count) {
+  const key = deck + ':' + match;
+  const pool = wordsByDeck[deck];
+  const remaining = queues.get(key) ?? shuffle([...pool]);
+  const selected = [];
+  const clues = new Set();
+  const pending = [];
+  const consider = (word) => {
+    const keys = match === 'listening'
+      ? ['sound:' + word.pinyin, 'speech:' + (word.example || word.character)]
+      : [word[match === 'english' ? 'meaning' : match]];
+    if (selected.length === count || keys.some(clue => clues.has(clue))) {
+      pending.push(word);
+      return;
+    }
+    selected.push(word);
+    for (const clue of keys) clues.add(clue);
+  };
+  for (const word of remaining) consider(word);
+  if (selected.length < count) {
+    const unused = new Set(remaining);
+    for (const word of shuffle(pool.filter(word => !unused.has(word)))) consider(word);
+  }
+  queues.set(key, pending);
+  return selected;
+}
+
+function spokenText(word) {
+  return word.example || word.character;
 }
 
 function speak(text) {
@@ -258,15 +642,17 @@ function setCard(card, state) {
   const hidden = state === 'hidden';
   card.state = state;
   card.button.className = hidden ? 'card' : 'card ' + state;
-  card.face.className = !hidden && card.type === 'pinyin' ? 'face pinyin' : 'face';
-  card.face.textContent = hidden ? '✦' : card.word[card.type];
+  const listening = card.type === 'listening';
+  card.face.className = hidden ? 'face' : 'face ' + card.type;
+  card.face.textContent = hidden ? '✦' : card.value;
   card.face.lang = !hidden && card.type === 'character' ? 'zh-Hans' : '';
-  card.translation.hidden = hidden;
+  card.translation.hidden = hidden || card.type === 'english';
   card.caption.hidden = hidden;
-  card.button.setAttribute('aria-disabled', String(state === 'matched'));
+  card.button.setAttribute('aria-disabled', String(state === 'matched' && !listening));
   const clues = card.word.meaning + ', ' + card.word.pinyin;
   const face = card.type === 'character' ? ', ' + card.word.character : '';
-  const label = hidden ? 'face down' : clues + face + (state === 'matched' ? ', matched' : ', face up');
+  const replay = listening ? ', replay pronunciation' : '';
+  const label = hidden ? 'face down' : clues + face + (state === 'matched' ? ', matched' : ', face up') + replay;
   card.button.setAttribute('aria-label', 'Card ' + card.position + ', ' + label);
 }
 
@@ -286,9 +672,13 @@ function finish() {
 }
 
 function flip(card) {
-  if (round.timer !== null || card.state !== 'hidden') return;
+  if (card.state !== 'hidden') {
+    if (card.type === 'listening') speak(spokenText(card.word));
+    return;
+  }
+  if (round.timer !== null) return;
   setCard(card, 'open');
-  speak(card.word.character);
+  speak(spokenText(card.word));
   if (round.first === null) {
     round.first = card;
     status.textContent = 'Flip one more card.';
@@ -344,25 +734,36 @@ function makeWordEntry(word) {
   const reading = document.createElement('span');
   reading.textContent = word.pinyin + ' · ' + word.meaning;
   entry.append(glyph, reading);
+  if (word.example) {
+    const example = document.createElement('span');
+    example.lang = 'zh-Hans';
+    example.textContent = word.example;
+    entry.append(example);
+  }
   return entry;
 }
 
 function startRound() {
   if (round) clearTimeout(round.timer);
   if (voiceOn) synth.cancel();
+  const hsk = Boolean(hskDecks[theme.value]);
+  picturesOption.disabled = hsk;
+  if (hsk && mode.value === 'picture') mode.value = 'english';
+  const pool = wordsByDeck[theme.value];
+  const words = drawWords(theme.value, mode.value, Number(size.value));
   round = {
-    theme: theme.value, mode: mode.value, total: Number(size.value),
+    theme: theme.value, mode: mode.value, total: words.length,
     pairs: 0, moves: 0, first: null, timer: null,
   };
-  const words = shuffle(themes[round.theme].map(
-    ([character, pinyin, picture, meaning]) => ({ character, pinyin, picture, meaning })
-  )).slice(0, round.total);
   const deck = shuffle(words.flatMap(word => [
-    { word, type: 'character' },
-    { word, type: round.mode },
+    { word, type: 'character', value: word.character },
+    { word, type: round.mode, value: round.mode === 'listening' ? '🔊'
+      : word[round.mode === 'english' ? 'meaning' : round.mode] },
   ]));
   board.replaceChildren(...deck.map(makeCard));
-  wordList.replaceChildren(...words.map(makeWordEntry));
+  studySummary.textContent = 'Study this deck (' + pool.length + (hsk ? ' characters)' : ' words)');
+  hskSource.hidden = !hsk;
+  wordList.replaceChildren(...pool.map(makeWordEntry));
   renderStats();
   instruction.textContent = instructions[round.mode];
   status.textContent = 'Flip two cards to begin.';
@@ -371,6 +772,12 @@ function startRound() {
 for (const setting of [theme, mode, size]) {
   setting.addEventListener('change', startRound);
 }
+mode.addEventListener('change', () => {
+  if (mode.value === 'listening' && !voiceOn && !voice.disabled) {
+    voiceOn = true;
+    updateVoiceControl();
+  }
+});
 document.querySelector('#restart').addEventListener('click', startRound);
 
 function updateVoiceControl() {
