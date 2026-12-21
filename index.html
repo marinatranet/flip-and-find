@@ -104,7 +104,6 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
   <section class="configuration" aria-label="Round settings">
     <label>Deck
       <select id="theme">
-        <optgroup id="hsk-options" label="HSK 1 · 246 characters"></optgroup>
         <optgroup label="Original picture decks">
           <option value="nature">Nature</option>
           <option value="animals">Animals</option>
@@ -116,14 +115,15 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
           <option value="school">School</option>
           <option value="actions">Everyday actions</option>
         </optgroup>
+        <optgroup id="hsk-options" label="HSK 1 · 246 characters"></optgroup>
       </select>
     </label>
     <label>Match
       <select id="mode">
         <option value="character">Characters</option>
-        <option value="picture">Pictures</option>
+        <option value="picture" selected>Pictures</option>
         <option value="pinyin">Pinyin</option>
-        <option value="english" selected>English</option>
+        <option value="english">English</option>
         <option value="listening">Listening</option>
       </select>
     </label>
@@ -546,7 +546,6 @@ for (const [key, deck] of Object.entries(hskDecks)) {
   option.textContent = deck.label;
   hskOptions.append(option);
 }
-theme.value = 'hskNumbers';
 const mode = document.querySelector('#mode');
 const picturesOption = mode.querySelector('[value="picture"]');
 const listeningOption = mode.querySelector('[value="listening"]');
