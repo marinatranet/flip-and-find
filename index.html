@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f4ea">
+<meta name="apple-mobile-web-app-title" content="Flip &amp; Find">
+<title>Flip & Find · 汉字配对</title>
+<style>
+:root {
+  color-scheme: light;
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+  background: #f7f4ea;
+  color: #233b32;
+  --forest: #254f41;
+  --muted: #4e645a;
+  --border: #d9ded1;
+  --paper: #fffdf6;
+  --gold: #ffd477;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: clamp(12px, 4vw, 44px); }
+main { width: min(100%, 970px); margin: auto; }
+header, .board-head, .feedback { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+header { margin-bottom: 20px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(38px, 7.5vw, 72px); line-height: 1.02; letter-spacing: -.065em; }
+.subtitle { margin-top: 5px; color: var(--muted); font-weight: 750; }
+.brand-tile { flex: 0 0 auto; display: grid; place-items: center; width: clamp(56px, 10vw, 84px); aspect-ratio: 1; border: 2px solid #e1aa46; border-radius: 21px; background: var(--gold); box-shadow: 0 5px 0 #e1aa46; transform: rotate(8deg); font-size: clamp(28px, 5vw, 45px); }
+.configuration { display: grid; grid-template-columns: 1fr 1fr .85fr auto; align-items: end; gap: 12px; background: var(--paper); border: 1px solid var(--border); border-radius: 20px; padding: 14px; }
+label { display: grid; gap: 5px; min-width: 0; font-size: .86rem; font-weight: 800; color: var(--muted); }
+button, select { min-height: 44px; font: inherit; font-weight: 800; color: inherit; border-radius: 11px; touch-action: manipulation; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #a7472a; outline-offset: 3px; }
+select { min-width: 0; width: 100%; border: 1px solid #c5d0c3; background: #f4f7ef; padding: 6px; font-size: 1rem; }
+.action { border: 1px solid var(--forest); background: var(--forest); color: white; padding: 8px 14px; }
+.secondary { border: 1px solid #c5d0c3; background: var(--paper); padding: 7px 12px; }
+.secondary[aria-pressed="true"] { background: #deeedb; }
+.secondary:disabled { color: var(--muted); cursor: default; }
+.board-head { margin: 15px 0 9px; }
+#instruction { color: var(--muted); font-weight: 700; font-size: .94rem; }
+.stats { display: flex; gap: 14px; font-weight: 800; }
+.stats span { white-space: nowrap; }
+progress { display: block; width: 100%; height: 8px; margin-bottom: 12px; appearance: none; border: 0; border-radius: 9px; overflow: hidden; background: #dee5d8; }
+progress::-webkit-progress-bar { background: #dee5d8; }
+progress::-webkit-progress-value { background: #38785d; }
+progress::-moz-progress-bar { background: #38785d; }
+#board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(7px, 1.5vw, 13px); }
+.card {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: clamp(73px, 12vw, 117px);
+  padding: 3px;
+  border: 1px solid #245d4e;
+  border-radius: clamp(12px, 2vw, 20px);
+  background: radial-gradient(circle, #ffffff19 1px, transparent 1.6px) 0 0 / 13px 13px, #286453;
+  box-shadow: 0 4px #194638;
+  color: var(--gold);
+}
+.card:not(.matched):active { transform: translateY(2px); box-shadow: 0 2px #194638; }
+.card .translation, .card .caption {
+  font-size: clamp(11px, 2vw, 16px);
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.card .face { font-size: clamp(25px, 5.9vw, 51px); line-height: 1.15; }
+.card .pinyin { font-size: clamp(16px, 3.4vw, 34px); overflow-wrap: anywhere; }
+.card.open { background: var(--paper); color: #263d34; border-color: #d4c49e; box-shadow: 0 4px #d4c49e; }
+.card.matched { background: #dfefdb; color: #254f41; border-color: #a1bc9e; box-shadow: 0 4px #a1bc9e; cursor: default; }
+.card.miss { background: #ffe8d6; border-color: #dfa482; box-shadow: 0 4px #dfa482; }
+.feedback { margin: 13px 0; min-height: 44px; }
+#status { font-weight: 800; }
+details { background: var(--paper); border: 1px solid var(--border); border-radius: 15px; padding: 0 13px; }
+summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 800; }
+#word-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 6px; padding: 0; margin: 0 0 12px; }
+#word-list li { display: flex; align-items: baseline; gap: 7px; padding: 6px 9px; border-radius: 9px; background: #f1f4eb; }
+#word-list b { font-size: 1.3rem; }
+@media (max-width: 660px) {
+  .configuration { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .board-head { align-items: flex-start; }
+  .stats { gap: 8px; }
+}
+@media (max-width: 380px) {
+  .board-head { flex-direction: column; gap: 4px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Flip &amp; Find</h1>
+      <p class="subtitle"><span lang="zh-Hans">汉字配对</span> · Chinese memory game</p>
+    </div>
+    <span class="brand-tile" aria-hidden="true">月</span>
+  </header>
+  <section class="configuration" aria-label="Round settings">
+    <label>Deck
+      <select id="theme">
+        <option value="nature">Nature</option>
+        <option value="animals">Animals</option>
+        <option value="food">Food</option>
+        <option value="numbers">Numbers</option>
+        <option value="colors">Colors</option>
+        <option value="body">Body parts</option>
+        <option value="clothes">Clothes</option>
+        <option value="school">School</option>
+        <option value="actions">Everyday actions</option>
+      </select>
+    </label>
+    <label>Match
+      <select id="mode">
+        <option value="character">Characters</option>
+        <option value="picture" selected>Pictures</option>
+        <option value="pinyin">Pinyin</option>
+      </select>
+    </label>
+    <label>Pairs
+      <select id="size">
+        <option value="4">4 pairs</option>
+        <option value="6" selected>6 pairs</option>
+        <option value="8">8 pairs</option>
+      </select>
+    </label>
+    <button class="action" id="restart" type="button">↻ New round</button>
+  </section>
+  <div class="board-head">
+    <p id="instruction"></p>
+    <div class="stats">
+      <span id="score"></span>
+      <span id="moves"></span>
+    </div>
+  </div>
+  <progress id="progress" aria-label="Pairs found"></progress>
+  <div id="board" role="group" aria-label="Memory cards"></div>
+  <div class="feedback">
+    <p id="status" role="status"></p>
+    <button class="secondary" id="voice" type="button" aria-pressed="false">Voice <span id="voice-state" aria-hidden="true"></span></button>
+  </div>
+  <details>
+    <summary>Study this deck</summary>
+    <ul id="word-list"></ul>
+  </details>
+</main>
+<script>
+'use strict';
+const themes = {
+  nature: [
+    ['月', 'yuè', '🌙', 'moon'], ['山', 'shān', '⛰️', 'mountain'],
+    ['火', 'huǒ', '🔥', 'fire'], ['雨', 'yǔ', '🌧️', 'rain'],
+    ['花', 'huā', '🌸', 'flower'], ['树', 'shù', '🌳', 'tree'],
+    ['雪', 'xuě', '❄️', 'snow'], ['星星', 'xīngxing', '⭐', 'star'],
+  ],
+  animals: [
+    ['鱼', 'yú', '🐟', 'fish'], ['猫', 'māo', '🐱', 'cat'],
+    ['狗', 'gǒu', '🐶', 'dog'], ['马', 'mǎ', '🐴', 'horse'],
+    ['牛', 'niú', '🐮', 'cow'], ['羊', 'yáng', '🐑', 'sheep'],
+    ['兔子', 'tùzi', '🐇', 'rabbit'], ['熊猫', 'xióngmāo', '🐼', 'panda'],
+  ],
+  food: [
+    ['米饭', 'mǐfàn', '🍚', 'rice'], ['面包', 'miànbāo', '🍞', 'bread'],
+    ['鸡蛋', 'jīdàn', '🥚', 'egg'], ['苹果', 'píngguǒ', '🍎', 'apple'],
+    ['香蕉', 'xiāngjiāo', '🍌', 'banana'], ['葡萄', 'pútao', '🍇', 'grapes'],
+    ['西瓜', 'xīguā', '🍉', 'watermelon'], ['饺子', 'jiǎozi', '🥟', 'dumplings'],
+  ],
+  numbers: [
+    ['一', 'yī', '1️⃣', 'one'], ['二', 'èr', '2️⃣', 'two'],
+    ['三', 'sān', '3️⃣', 'three'], ['四', 'sì', '4️⃣', 'four'],
+    ['五', 'wǔ', '5️⃣', 'five'], ['六', 'liù', '6️⃣', 'six'],
+    ['七', 'qī', '7️⃣', 'seven'], ['八', 'bā', '8️⃣', 'eight'],
+  ],
+  colors: [
+    ['红色', 'hóngsè', '🟥', 'red'], ['橙色', 'chéngsè', '🟧', 'orange'],
+    ['黄色', 'huángsè', '🟨', 'yellow'], ['绿色', 'lǜsè', '🟩', 'green'],
+    ['蓝色', 'lánsè', '🟦', 'blue'], ['紫色', 'zǐsè', '🟪', 'purple'],
+    ['棕色', 'zōngsè', '🟫', 'brown'], ['黑色', 'hēisè', '⬛', 'black'],
+  ],
+  body: [
+    ['手', 'shǒu', '✋', 'hand'], ['脚', 'jiǎo', '🦶', 'foot'],
+    ['眼睛', 'yǎnjing', '👁️', 'eye'], ['耳朵', 'ěrduo', '👂', 'ear'],
+    ['鼻子', 'bízi', '👃', 'nose'], ['嘴巴', 'zuǐba', '👄', 'mouth'],
+    ['牙齿', 'yáchǐ', '🦷', 'tooth'], ['舌头', 'shétou', '👅', 'tongue'],
+  ],
+  clothes: [
+    ['上衣', 'shàngyī', '👕', 'shirt'], ['裤子', 'kùzi', '👖', 'pants'],
+    ['帽子', 'màozi', '🧢', 'hat'], ['袜子', 'wàzi', '🧦', 'socks'],
+    ['连衣裙', 'liányīqún', '👗', 'dress'], ['围巾', 'wéijīn', '🧣', 'scarf'],
+    ['手套', 'shǒutào', '🧤', 'gloves'], ['鞋子', 'xiézi', '👟', 'shoes'],
+  ],
+  school: [
+    ['书', 'shū', '📘', 'book'], ['铅笔', 'qiānbǐ', '✏️', 'pencil'],
+    ['书包', 'shūbāo', '🎒', 'backpack'], ['剪刀', 'jiǎndāo', '✂️', 'scissors'],
+    ['尺子', 'chǐzi', '📏', 'ruler'], ['纸', 'zhǐ', '📄', 'paper'],
+    ['蜡笔', 'làbǐ', '🖍️', 'crayon'], ['画笔', 'huàbǐ', '🖌️', 'paintbrush'],
+  ],
+  actions: [
+    ['跑', 'pǎo', '🏃', 'run'], ['跳舞', 'tiàowǔ', '💃', 'dance'],
+    ['吃', 'chī', '🍽️', 'eat'], ['喝', 'hē', '🥤', 'drink'],
+    ['睡觉', 'shuìjiào', '🛌', 'sleep'], ['看书', 'kàn shū', '📖', 'read'],
+    ['写字', 'xiě zì', '✍️', 'write'], ['唱歌', 'chàng gē', '🎤', 'sing'],
+  ],
+};
+const instructions = {
+  character: 'Find two cards with the same Chinese word.',
+  picture: 'Match each Chinese word to its picture.',
+  pinyin: 'Match each Chinese word to its pinyin.',
+};
+const theme = document.querySelector('#theme');
+const mode = document.querySelector('#mode');
+const size = document.querySelector('#size');
+const board = document.querySelector('#board');
+const progress = document.querySelector('#progress');
+const score = document.querySelector('#score');
+const movesLabel = document.querySelector('#moves');
+const status = document.querySelector('#status');
+const instruction = document.querySelector('#instruction');
+const wordList = document.querySelector('#word-list');
+const voice = document.querySelector('#voice');
+const voiceState = document.querySelector('#voice-state');
+const synth = window.speechSynthesis;
+voice.disabled = !synth || typeof SpeechSynthesisUtterance !== 'function';
+let voiceOn = !voice.disabled;
+let round;
+
+function shuffle(cards) {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
+}
+
+function speak(text) {
+  if (!voiceOn) return;
+  synth.cancel();
+  const phrase = new SpeechSynthesisUtterance(text);
+  phrase.lang = 'zh-CN';
+  phrase.rate = 0.85;
+  const voices = synth.getVoices();
+  const mandarin = voices.find(item => /^zh[-_]CN$/i.test(item.lang))
+    || voices.find(item => /^(cmn|zh[-_]Hans)([-_]|$)/i.test(item.lang));
+  if (mandarin) phrase.voice = mandarin;
+  synth.speak(phrase);
+}
+
+function renderStats() {
+  score.textContent = round.pairs + ' / ' + round.total + ' pairs';
+  movesLabel.textContent = round.moves + (round.moves === 1 ? ' move' : ' moves');
+  progress.max = round.total;
+  progress.value = round.pairs;
+}
+
+function setCard(card, state) {
+  const hidden = state === 'hidden';
+  card.state = state;
+  card.button.className = hidden ? 'card' : 'card ' + state;
+  card.face.className = !hidden && card.type === 'pinyin' ? 'face pinyin' : 'face';
+  card.face.textContent = hidden ? '✦' : card.word[card.type];
+  card.face.lang = !hidden && card.type === 'character' ? 'zh-Hans' : '';
+  card.translation.hidden = hidden;
+  card.caption.hidden = hidden;
+  card.button.setAttribute('aria-disabled', String(state === 'matched'));
+  const clues = card.word.meaning + ', ' + card.word.pinyin;
+  const face = card.type === 'character' ? ', ' + card.word.character : '';
+  const label = hidden ? 'face down' : clues + face + (state === 'matched' ? ', matched' : ', face up');
+  card.button.setAttribute('aria-label', 'Card ' + card.position + ', ' + label);
+}
+
+function finish() {
+  const key = ['flip-find-best', round.theme, round.mode, round.total].join(':');
+  let record = false;
+  try {
+    const best = Number(localStorage.getItem(key));
+    if (best === 0 || round.moves < best) {
+      localStorage.setItem(key, String(round.moves));
+      record = true;
+    }
+  } catch {
+    // The game remains playable when local file storage is unavailable.
+  }
+  status.textContent = '🎉 All pairs found in ' + round.moves + ' moves!' + (record ? ' New best!' : '');
+}
+
+function flip(card) {
+  if (round.timer !== null || card.state !== 'hidden') return;
+  setCard(card, 'open');
+  speak(card.word.character);
+  if (round.first === null) {
+    round.first = card;
+    status.textContent = 'Flip one more card.';
+    return;
+  }
+  const first = round.first;
+  round.first = null;
+  round.moves++;
+  if (first.word === card.word) {
+    setCard(first, 'matched');
+    setCard(card, 'matched');
+    round.pairs++;
+    renderStats();
+    status.textContent = 'Match! ' + card.word.character + ' · ' + card.word.pinyin + ' · ' + card.word.meaning;
+    if (round.pairs === round.total) finish();
+    return;
+  }
+  renderStats();
+  first.button.classList.add('miss');
+  card.button.classList.add('miss');
+  status.textContent = 'Keep looking!';
+  round.timer = setTimeout(() => {
+    setCard(first, 'hidden');
+    setCard(card, 'hidden');
+    round.timer = null;
+    status.textContent = 'Flip two cards to find a pair.';
+  }, 950);
+}
+
+function makeCard(card, index) {
+  card.position = index + 1;
+  card.button = document.createElement('button');
+  card.button.type = 'button';
+  card.translation = document.createElement('span');
+  card.translation.className = 'translation';
+  card.translation.textContent = card.word.meaning;
+  card.face = document.createElement('span');
+  card.caption = document.createElement('span');
+  card.caption.className = 'caption';
+  card.caption.lang = 'zh-Latn-pinyin';
+  card.caption.textContent = card.word.pinyin;
+  card.button.append(card.translation, card.face, card.caption);
+  setCard(card, 'hidden');
+  card.button.addEventListener('click', () => flip(card));
+  return card.button;
+}
+
+function makeWordEntry(word) {
+  const entry = document.createElement('li');
+  const glyph = document.createElement('b');
+  glyph.lang = 'zh-Hans';
+  glyph.textContent = word.character;
+  const reading = document.createElement('span');
+  reading.textContent = word.pinyin + ' · ' + word.meaning;
+  entry.append(glyph, reading);
+  return entry;
+}
+
+function startRound() {
+  if (round) clearTimeout(round.timer);
+  if (voiceOn) synth.cancel();
+  round = {
+    theme: theme.value, mode: mode.value, total: Number(size.value),
+    pairs: 0, moves: 0, first: null, timer: null,
+  };
+  const words = shuffle(themes[round.theme].map(
+    ([character, pinyin, picture, meaning]) => ({ character, pinyin, picture, meaning })
+  )).slice(0, round.total);
+  const deck = shuffle(words.flatMap(word => [
+    { word, type: 'character' },
+    { word, type: round.mode },
+  ]));
+  board.replaceChildren(...deck.map(makeCard));
+  wordList.replaceChildren(...words.map(makeWordEntry));
+  renderStats();
+  instruction.textContent = instructions[round.mode];
+  status.textContent = 'Flip two cards to begin.';
+}
+
+for (const setting of [theme, mode, size]) {
+  setting.addEventListener('change', startRound);
+}
+document.querySelector('#restart').addEventListener('click', startRound);
+
+function updateVoiceControl() {
+  voice.setAttribute('aria-pressed', String(voiceOn));
+  voiceState.textContent = voice.disabled ? 'unavailable' : voiceOn ? 'on' : 'off';
+}
+
+voice.addEventListener('click', () => {
+  voiceOn = !voiceOn;
+  updateVoiceControl();
+  if (!voiceOn) synth.cancel();
+});
+updateVoiceControl();
+startRound();
+</script>
+</body>
+</html>
