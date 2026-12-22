@@ -20,7 +20,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; padding: clamp(12px, 4vw, 44px); }
-main { width: min(100%, 970px); margin: auto; }
+main { width: min(100%, 1130px); margin: auto; }
 header, .board-head, .feedback { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 header { margin-bottom: 20px; }
 h1, h2, p { margin: 0; }
@@ -134,6 +134,32 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
   border: 1px solid #aebeb0; font: inherit; font-size: 1rem;
 }
 @media (max-width: 620px) { .cross-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.play-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(172px, 220px);
+  gap: clamp(12px, 2.6vw, 26px);
+  align-items: start;
+}
+.tracker {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.tracker h2 { font-size: 1.125rem; }
+.tracker h3 { margin: 0; font-size: .94rem; }
+.tracker-points { font-weight: 750; color: var(--muted); }
+.tracker-points strong { color: var(--forest); font-size: 2rem; line-height: 1.15; }
+.tracker-deck { font-size: .9rem; font-weight: 750; }
+.tracker progress { margin: 5px 0; }
+.tracker-note, #tracker-count, #tracker-empty { font-size: .85rem; color: var(--muted); }
+#tracker-history { padding: 0; margin: 0; list-style: none; }
+#tracker-history li { padding: 5px 0; font-size: .85rem; border-top: 1px solid var(--border); }
+@media (max-width: 700px) { .play-layout { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 </style>
 </head>
 <body>
@@ -191,53 +217,70 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
     </label>
     <button class="action" id="restart" type="button">↻ New round</button>
   </section>
-  <section id="flip-panel" aria-label="Flip and Match" hidden>
-  <div class="board-head">
-    <p id="instruction"></p>
-    <div class="stats">
-      <span id="score"></span>
-      <span id="moves"></span>
+  <div class="play-layout">
+    <div class="play-area">
+      <section id="flip-panel" aria-label="Flip and Match" hidden>
+      <div class="board-head">
+        <p id="instruction"></p>
+        <div class="stats">
+          <span id="score"></span>
+          <span id="moves"></span>
+        </div>
+      </div>
+      <progress id="progress" aria-label="Pairs found"></progress>
+      <div id="board" role="group" aria-label="Memory cards"></div>
+      </section>
+      <section id="pick-panel" class="activity-panel practice" aria-labelledby="pick-title">
+        <div class="practice-head">
+          <h2 id="pick-title">Pick the Match</h2>
+          <p id="pick-count"></p>
+        </div>
+        <p>Tap the Chinese card that matches the clue.</p>
+        <strong id="pick-prompt"></strong>
+        <div id="pick-choices" role="group" aria-label="Chinese answers"></div>
+        <button class="action" id="pick-next" type="button" hidden>Next clue</button>
+      </section>
+      <section id="cross-panel" class="activity-panel practice" aria-labelledby="cross-title" hidden>
+        <div class="practice-head">
+          <h2 id="cross-title" lang="fr">Mots croisés</h2>
+          <p id="cross-count"></p>
+        </div>
+        <p class="cross-help">Choose a character clue and complete its pinyin. Type the full answer without spaces or tone marks.</p>
+        <div class="cross-layout">
+          <div id="cross-grid" aria-hidden="true"></div>
+          <div class="cross-clues" id="cross-clues" role="group" aria-label="Across and down clues"></div>
+        </div>
+        <form id="cross-form">
+          <label><span id="cross-label">Pinyin answer</span>
+            <input id="cross-answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
+          </label>
+          <button class="action" id="cross-check" type="submit">Check</button>
+        </form>
+      </section>
+      <div class="feedback">
+        <p id="status" role="status"></p>
+        <button class="secondary" id="voice" type="button" aria-pressed="false">Voice <span id="voice-state" aria-hidden="true"></span></button>
+      </div>
+      <details>
+        <summary id="study-summary">Study this deck</summary>
+        <ul id="word-list"></ul>
+        <p id="hsk-source"><a href="https://hanzifeed.com/hsk/hsk-1/">HSK 1 character list</a></p>
+      </details>
     </div>
+    <aside class="tracker" aria-labelledby="tracker-title">
+      <h2 id="tracker-title">Progress</h2>
+      <p class="tracker-points"><strong id="tracker-points">0</strong> points</p>
+      <div>
+        <p class="tracker-deck" id="tracker-deck"></p>
+        <progress id="tracker-progress" aria-labelledby="tracker-deck" aria-describedby="tracker-count"></progress>
+        <p id="tracker-count"></p>
+      </div>
+      <p class="tracker-note">Practise every word in a deck by finishing rounds to earn 10 points.</p>
+      <h3>Decks finished</h3>
+      <p id="tracker-empty">No decks finished yet.</p>
+      <ul id="tracker-history"></ul>
+    </aside>
   </div>
-  <progress id="progress" aria-label="Pairs found"></progress>
-  <div id="board" role="group" aria-label="Memory cards"></div>
-  </section>
-  <section id="pick-panel" class="activity-panel practice" aria-labelledby="pick-title">
-    <div class="practice-head">
-      <h2 id="pick-title">Pick the Match</h2>
-      <p id="pick-count"></p>
-    </div>
-    <p>Tap the Chinese card that matches the clue.</p>
-    <strong id="pick-prompt"></strong>
-    <div id="pick-choices" role="group" aria-label="Chinese answers"></div>
-    <button class="action" id="pick-next" type="button" hidden>Next clue</button>
-  </section>
-  <section id="cross-panel" class="activity-panel practice" aria-labelledby="cross-title" hidden>
-    <div class="practice-head">
-      <h2 id="cross-title" lang="fr">Mots croisés</h2>
-      <p id="cross-count"></p>
-    </div>
-    <p class="cross-help">Choose a character clue and complete its pinyin. Type the full answer without spaces or tone marks.</p>
-    <div class="cross-layout">
-      <div id="cross-grid" aria-hidden="true"></div>
-      <div class="cross-clues" id="cross-clues" role="group" aria-label="Across and down clues"></div>
-    </div>
-    <form id="cross-form">
-      <label><span id="cross-label">Pinyin answer</span>
-        <input id="cross-answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
-      </label>
-      <button class="action" id="cross-check" type="submit">Check</button>
-    </form>
-  </section>
-  <div class="feedback">
-    <p id="status" role="status"></p>
-    <button class="secondary" id="voice" type="button" aria-pressed="false">Voice <span id="voice-state" aria-hidden="true"></span></button>
-  </div>
-  <details>
-    <summary id="study-summary">Study this deck</summary>
-    <ul id="word-list"></ul>
-    <p id="hsk-source"><a href="https://hanzifeed.com/hsk/hsk-1/">HSK 1 character list</a></p>
-  </details>
 </main>
 <script>
 'use strict';
@@ -677,6 +720,12 @@ for (const [key, { entries }] of Object.entries(hskDecks)) {
   );
 }
 
+const deckNames = Object.fromEntries(Array.from(theme.options, option => [option.value, option.textContent]));
+const deckProgressKey = 'flip-find-deck-progress-v1';
+const pointsPerDeck = 10;
+let deckProgress = readDeckProgress() ?? {};
+let trackerSaveFailed = false;
+
 function shuffle(cards) {
   for (let i = cards.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -729,6 +778,66 @@ function speak(text) {
   synth.speak(phrase);
 }
 
+
+function readDeckProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(deckProgressKey) || '{}');
+    const records = {};
+    for (const [deck, record] of Object.entries(saved)) {
+      const words = wordsByDeck[deck];
+      if (!Array.isArray(words) || !Array.isArray(record?.practiced) ||
+          !Number.isSafeInteger(record.finished) || record.finished < 0) continue;
+      const characters = new Set(words.map(word => word.character));
+      records[deck] = {
+        practiced: [...new Set(record.practiced)].filter(character => characters.has(character)),
+        finished: record.finished,
+      };
+    }
+    return records;
+  } catch {
+    return null;
+  }
+}
+
+function showDeckProgress() {
+  const completed = Object.entries(deckProgress).filter(([, record]) => record.finished > 0);
+  const total = completed.reduce((count, [, record]) => count + record.finished, 0);
+  document.querySelector('#tracker-points').textContent = String(total * pointsPerDeck);
+  const count = deckProgress[theme.value]?.practiced.length ?? 0;
+  const size = wordsByDeck[theme.value].length;
+  document.querySelector('#tracker-deck').textContent = deckNames[theme.value];
+  const meter = document.querySelector('#tracker-progress');
+  meter.max = size;
+  meter.value = count;
+  document.querySelector('#tracker-count').textContent = count + ' / ' + size + ' practised';
+  document.querySelector('#tracker-empty').hidden = completed.length > 0;
+  const history = completed.map(([deck, record]) => {
+    const row = document.createElement('li');
+    row.textContent = deckNames[deck] + ' · ' + record.finished + (record.finished === 1 ? ' finish' : ' finishes');
+    return row;
+  });
+  document.querySelector('#tracker-history').replaceChildren(...history);
+}
+
+function finishDeckRound(deck, words) {
+  if (!trackerSaveFailed) deckProgress = readDeckProgress() ?? deckProgress;
+  const record = deckProgress[deck] ?? { practiced: [], finished: 0 };
+  const size = wordsByDeck[deck].length;
+  const previous = record.practiced.length === size ? [] : record.practiced;
+  record.practiced = [...new Set([...previous, ...words.map(word => word.character)])];
+  const completed = record.practiced.length === size;
+  if (completed) record.finished++;
+  deckProgress[deck] = record;
+  try {
+    localStorage.setItem(deckProgressKey, JSON.stringify(deckProgress));
+    trackerSaveFailed = false;
+  } catch {
+    trackerSaveFailed = true;
+  }
+  showDeckProgress();
+  return completed ? ' Deck complete! +' + pointsPerDeck + ' points.' : '';
+}
+
 function renderStats() {
   score.textContent = round.pairs + ' / ' + round.total + ' pairs';
   movesLabel.textContent = round.moves + (round.moves === 1 ? ' move' : ' moves');
@@ -766,7 +875,8 @@ function finish() {
   } catch {
     // The game remains playable when local file storage is unavailable.
   }
-  status.textContent = '🎉 All pairs found in ' + round.moves + ' moves!' + (record ? ' New best!' : '');
+  const reward = finishDeckRound(round.theme, round.words);
+  status.textContent = '🎉 All pairs found in ' + round.moves + ' moves!' + (record ? ' New best!' : '') + reward;
 }
 
 function flip(card) {
@@ -844,7 +954,7 @@ function makeWordEntry(word) {
 function startFlipRound() {
   const words = drawWords(theme.value, mode.value, Number(size.value));
   round = {
-    theme: theme.value, mode: mode.value, total: words.length,
+    theme: theme.value, mode: mode.value, total: words.length, words,
     pairs: 0, moves: 0, first: null, timer: null,
   };
   const deck = shuffle(words.flatMap(word => [
@@ -903,7 +1013,8 @@ function showQuestion() {
       button.classList.add('correct-choice');
       speak(spokenText(word));
       const last = quiz.index === quiz.words.length - 1;
-      status.textContent = (last ? '🎉 Round complete! ' : 'Correct! ') + word.character + ' · ' + word.pinyin + ' · ' + word.meaning;
+      const reward = last ? finishDeckRound(theme.value, quiz.words) : '';
+      status.textContent = (last ? '🎉 Round complete! ' : 'Correct! ') + word.character + ' · ' + word.pinyin + ' · ' + word.meaning + reward;
       pickNext.textContent = last ? 'Play again' : 'Next clue';
       pickNext.hidden = false;
       pickNext.focus();
@@ -1109,7 +1220,8 @@ function submitCrossword(event) {
   speak(spokenText(entry));
   const next = crossword.entries.find(clue => !crossword.solved.has(clue));
   selectCrossClue(next);
-  status.textContent = (next ? 'Correct! ' : '🎉 Crossword complete! ') + entry.character + ' · ' + entry.pinyin;
+  const reward = next ? '' : finishDeckRound(theme.value, crossword.entries);
+  status.textContent = (next ? 'Correct! ' : '🎉 Crossword complete! ') + entry.character + ' · ' + entry.pinyin + reward;
   if (next) crossAnswer.focus();
 }
 
@@ -1125,6 +1237,7 @@ function startRound() {
   studySummary.textContent = 'Study this deck (' + pool.length + (hsk ? ' characters)' : ' words)');
   hskSource.hidden = !hsk;
   wordList.replaceChildren(...pool.map(makeWordEntry));
+  showDeckProgress();
   if (activity === 'flip') startFlipRound();
   else if (activity === 'pick') startQuiz(pool);
   else startCrossword(pool);
@@ -1172,6 +1285,14 @@ voice.addEventListener('click', () => {
   voiceOn = !voiceOn;
   updateVoiceControl();
   if (!voiceOn) synth.cancel();
+});
+window.addEventListener('storage', event => {
+  if (event.key !== deckProgressKey) return;
+  const saved = readDeckProgress();
+  if (!saved) return;
+  deckProgress = saved;
+  trackerSaveFailed = false;
+  showDeckProgress();
 });
 updateVoiceControl();
 startRound();
