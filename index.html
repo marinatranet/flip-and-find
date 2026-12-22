@@ -90,6 +90,46 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
 @media (max-width: 380px) {
   .board-head { flex-direction: column; gap: 4px; }
 }
+
+[hidden] { display: none !important; }
+.activities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.activities button { line-height: 1.2; }
+.activities button[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: white; }
+.activity-panel { margin-top: 14px; }
+.practice {
+  display: grid; gap: 12px; padding: clamp(12px, 3vw, 24px);
+  background: var(--paper); border: 1px solid var(--border); border-radius: 20px;
+}
+.practice-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.practice-head p, .cross-help { color: var(--muted); font-weight: 750; }
+#pick-prompt {
+  display: grid; place-items: center; text-align: center; min-height: 92px; padding: 12px;
+  background: #f6efd9; border-radius: 15px; font-size: clamp(25px, 6vw, 52px); line-height: 1.2;
+}
+#pick-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#pick-choices button { min-height: 64px; font-size: clamp(24px, 5vw, 40px); }
+#pick-choices .correct-choice { background: #d9ebd5; border-color: #7aa278; color: #244333; }
+#pick-choices .missed-choice { background: #ffebd8; border-color: #d7a17a; }
+#pick-next { justify-self: end; }
+.cross-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+#cross-grid { display: grid; gap: 2px; padding: 4px; border-radius: 9px; background: #29473e; width: min(100%, 410px); }
+.cross-cell {
+  position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 0;
+  background: #fffdf6; color: #243a31; font-weight: 850; text-transform: uppercase;
+  font-size: clamp(12px, 2.6vw, 22px);
+}
+.cross-cell.block { background: transparent; }
+.cross-cell.active { background: #ffde98; }
+.cross-cell small { position: absolute; top: 1px; left: 2px; font-size: clamp(7px, 1.4vw, 11px); line-height: 1; }
+.cross-clues { display: grid; gap: 6px; }
+.cross-clues button { text-align: left; padding: 5px 9px; font-weight: 650; }
+#cross-form { display: flex; align-items: end; gap: 8px; }
+#cross-form label { flex: 1; }
+#cross-answer {
+  width: 100%; min-height: 44px; padding: 7px 10px; border-radius: 11px;
+  border: 1px solid #aebeb0; font: inherit; font-size: 1rem;
+}
+@media (max-width: 620px) { .cross-layout { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -97,10 +137,15 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
   <header>
     <div>
       <h1>Flip &amp; Find</h1>
-<p class="subtitle"><span lang="zh-Hans">汉字配对</span> · HSK 1 Chinese memory game</p>
+      <p class="subtitle"><span lang="zh-Hans">汉字配对</span> · Chinese learning games</p>
     </div>
     <span class="brand-tile" aria-hidden="true">月</span>
   </header>
+  <nav class="activities" aria-label="Activities">
+    <button class="secondary" type="button" data-activity="pick" aria-pressed="true">Pick the Match</button>
+    <button class="secondary" type="button" data-activity="flip" aria-pressed="false">Flip &amp; Match</button>
+    <button class="secondary" type="button" data-activity="cross" aria-pressed="false" lang="fr">Mots croisés</button>
+  </nav>
   <section class="configuration" aria-label="Round settings">
     <label>Deck
       <select id="theme">
@@ -118,7 +163,13 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
         <optgroup id="hsk-options" label="HSK 1 · 246 characters"></optgroup>
       </select>
     </label>
-    <label>Match
+    <label id="pick-setting">Clue
+      <select id="pick-clue">
+        <option value="picture" selected>Picture</option>
+        <option value="english">English word</option>
+      </select>
+    </label>
+    <label id="flip-setting" hidden>Match
       <select id="mode">
         <option value="character">Characters</option>
         <option value="picture" selected>Pictures</option>
@@ -127,7 +178,7 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
         <option value="listening">Listening</option>
       </select>
     </label>
-    <label>Pairs
+    <label id="size-setting" hidden>Pairs
       <select id="size">
         <option value="4">4 pairs</option>
         <option value="6" selected>6 pairs</option>
@@ -136,6 +187,7 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
     </label>
     <button class="action" id="restart" type="button">↻ New round</button>
   </section>
+  <section id="flip-panel" aria-label="Flip and Match" hidden>
   <div class="board-head">
     <p id="instruction"></p>
     <div class="stats">
@@ -145,6 +197,34 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
   </div>
   <progress id="progress" aria-label="Pairs found"></progress>
   <div id="board" role="group" aria-label="Memory cards"></div>
+  </section>
+  <section id="pick-panel" class="activity-panel practice" aria-labelledby="pick-title">
+    <div class="practice-head">
+      <h2 id="pick-title">Pick the Match</h2>
+      <p id="pick-count"></p>
+    </div>
+    <p>Tap the Chinese card that matches the clue.</p>
+    <strong id="pick-prompt"></strong>
+    <div id="pick-choices" role="group" aria-label="Chinese answers"></div>
+    <button class="action" id="pick-next" type="button" hidden>Next clue</button>
+  </section>
+  <section id="cross-panel" class="activity-panel practice" aria-labelledby="cross-title" hidden>
+    <div class="practice-head">
+      <h2 id="cross-title" lang="fr">Mots croisés</h2>
+      <p id="cross-count"></p>
+    </div>
+    <p class="cross-help">Choose an English clue. Type its pinyin without spaces or tone marks.</p>
+    <div class="cross-layout">
+      <div id="cross-grid" aria-hidden="true"></div>
+      <div class="cross-clues" id="cross-clues" role="group" aria-label="Across and down clues"></div>
+    </div>
+    <form id="cross-form">
+      <label><span id="cross-label">Pinyin answer</span>
+        <input id="cross-answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
+      </label>
+      <button class="action" id="cross-check" type="submit">Check</button>
+    </form>
+  </section>
   <div class="feedback">
     <p id="status" role="status"></p>
     <button class="secondary" id="voice" type="button" aria-pressed="false">Voice <span id="voice-state" aria-hidden="true"></span></button>
@@ -550,6 +630,18 @@ const mode = document.querySelector('#mode');
 const picturesOption = mode.querySelector('[value="picture"]');
 const listeningOption = mode.querySelector('[value="listening"]');
 const size = document.querySelector('#size');
+const activityButtons = document.querySelectorAll('[data-activity]');
+const flipPanel = document.querySelector('#flip-panel');
+const pickPanel = document.querySelector('#pick-panel');
+const crossPanel = document.querySelector('#cross-panel');
+const pickSetting = document.querySelector('#pick-setting');
+const flipSetting = document.querySelector('#flip-setting');
+const sizeSetting = document.querySelector('#size-setting');
+const pickClue = document.querySelector('#pick-clue');
+const pickPictures = pickClue.querySelector('[value="picture"]');
+const pickNext = document.querySelector('#pick-next');
+const crossForm = document.querySelector('#cross-form');
+const crossAnswer = document.querySelector('#cross-answer');
 const board = document.querySelector('#board');
 const progress = document.querySelector('#progress');
 const score = document.querySelector('#score');
@@ -565,7 +657,10 @@ const synth = window.speechSynthesis;
 voice.disabled = !synth || typeof SpeechSynthesisUtterance !== 'function';
 listeningOption.disabled = voice.disabled;
 let voiceOn = !voice.disabled;
+let activity = 'pick';
 let round;
+let quiz;
+let crossword;
 const queues = new Map();
 const wordsByDeck = Object.fromEntries(Object.entries(themes).map(
   ([key, entries]) => [key, entries.map(
@@ -586,8 +681,8 @@ function shuffle(cards) {
   return cards;
 }
 
-function drawWords(deck, match, count) {
-  const key = deck + ':' + match;
+function drawWords(deck, match, count, game = 'flip') {
+  const key = game + ':' + deck + ':' + match;
   const pool = wordsByDeck[deck];
   const remaining = queues.get(key) ?? shuffle([...pool]);
   const selected = [];
@@ -742,13 +837,7 @@ function makeWordEntry(word) {
   return entry;
 }
 
-function startRound() {
-  if (round) clearTimeout(round.timer);
-  if (voiceOn) synth.cancel();
-  const hsk = Boolean(hskDecks[theme.value]);
-  picturesOption.disabled = hsk;
-  if (hsk && mode.value === 'picture') mode.value = 'english';
-  const pool = wordsByDeck[theme.value];
+function startFlipRound() {
   const words = drawWords(theme.value, mode.value, Number(size.value));
   round = {
     theme: theme.value, mode: mode.value, total: words.length,
@@ -760,15 +849,294 @@ function startRound() {
       : word[round.mode === 'english' ? 'meaning' : round.mode] },
   ]));
   board.replaceChildren(...deck.map(makeCard));
-  studySummary.textContent = 'Study this deck (' + pool.length + (hsk ? ' characters)' : ' words)');
-  hskSource.hidden = !hsk;
-  wordList.replaceChildren(...pool.map(makeWordEntry));
   renderStats();
   instruction.textContent = instructions[round.mode];
   status.textContent = 'Flip two cards to begin.';
 }
 
-for (const setting of [theme, mode, size]) {
+
+function gameButton(text) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.textContent = text;
+  return button;
+}
+
+function showQuestion() {
+  const target = quiz.words[quiz.index];
+  const picture = pickClue.value === 'picture';
+  const prompt = document.querySelector('#pick-prompt');
+  prompt.textContent = picture ? target.picture : target.meaning;
+  if (picture) {
+    prompt.setAttribute('role', 'img');
+    prompt.setAttribute('aria-label', target.meaning);
+  } else {
+    prompt.removeAttribute('role');
+    prompt.removeAttribute('aria-label');
+  }
+  document.querySelector('#pick-count').textContent = (quiz.index + 1) + ' / ' + quiz.words.length;
+  const decoys = shuffle(quiz.pool.filter(word => word !== target)).slice(0, 3);
+  const choices = shuffle([target, ...decoys]);
+  const buttons = choices.map(word => {
+    const button = gameButton(word.character);
+    button.lang = 'zh-Hans';
+    button.addEventListener('click', () => {
+      if (word !== target) {
+        button.classList.add('missed-choice');
+        button.disabled = true;
+        status.textContent = 'Try another card.';
+        return;
+      }
+      for (const choice of buttons) choice.disabled = true;
+      button.classList.add('correct-choice');
+      speak(spokenText(word));
+      const last = quiz.index === quiz.words.length - 1;
+      status.textContent = (last ? '🎉 Round complete! ' : 'Correct! ') + word.character + ' · ' + word.pinyin + ' · ' + word.meaning;
+      pickNext.textContent = last ? 'Play again' : 'Next clue';
+      pickNext.hidden = false;
+      pickNext.focus();
+    });
+    return button;
+  });
+  document.querySelector('#pick-choices').replaceChildren(...buttons);
+  pickNext.hidden = true;
+  status.textContent = 'Choose one of the four Chinese cards.';
+}
+
+function startQuiz(pool) {
+  quiz = { pool, words: drawWords(theme.value, 'character', 6, 'pick'), index: 0 };
+  showQuestion();
+}
+
+function crosswordSpelling(value) {
+  return value.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+}
+
+function cellKey(x, y) {
+  return x + ':' + y;
+}
+
+function wordCells(entry) {
+  return [...entry.answer].map((letter, i) => ({
+    letter, x: entry.x + (entry.across ? i : 0), y: entry.y + (entry.across ? 0 : i),
+  }));
+}
+
+function canCross(grid, entry) {
+  const dx = entry.across ? 1 : 0;
+  const dy = entry.across ? 0 : 1;
+  const length = entry.answer.length;
+  if (grid.has(cellKey(entry.x - dx, entry.y - dy)) ||
+      grid.has(cellKey(entry.x + dx * length, entry.y + dy * length))) return false;
+  let crosses = false;
+  for (const { x, y, letter } of wordCells(entry)) {
+    const old = grid.get(cellKey(x, y));
+    if (old) {
+      if (old.letter !== letter || old.directions.has(entry.across)) return false;
+      crosses = true;
+    } else if (grid.has(cellKey(x - dy, y - dx)) || grid.has(cellKey(x + dy, y + dx))) {
+      return false;
+    }
+  }
+  return crosses;
+}
+
+function placeWord(grid, entry) {
+  for (const cell of wordCells(entry)) {
+    const key = cellKey(cell.x, cell.y);
+    if (!grid.has(key)) grid.set(key, { ...cell, directions: new Set() });
+    grid.get(key).directions.add(entry.across);
+  }
+}
+
+function findCrossing(grid, word) {
+  for (const cell of grid.values()) {
+    if (cell.directions.size > 1) continue;
+    const across = !cell.directions.has(true);
+    for (let index = 0; index < word.answer.length; index++) {
+      if (word.answer[index] !== cell.letter) continue;
+      const entry = { ...word, across, x: cell.x - (across ? index : 0), y: cell.y - (across ? 0 : index) };
+      if (canCross(grid, entry)) return entry;
+    }
+  }
+  return null;
+}
+
+function buildCrossword(pool) {
+  const words = shuffle(pool.map(word => ({ ...word, answer: crosswordSpelling(word.pinyin) })))
+    .filter(word => word.answer.length >= 2);
+  let best = { entries: [], grid: new Map() };
+  for (const first of words) {
+    const grid = new Map();
+    const entries = [{ ...first, x: 0, y: 0, across: true }];
+    placeWord(grid, entries[0]);
+    const remaining = words.filter(word => word !== first);
+    while (entries.length < 4) {
+      let next;
+      for (const word of remaining) {
+        if (entries.some(entry => entry.answer === word.answer)) continue;
+        next = findCrossing(grid, word);
+        if (next) break;
+      }
+      if (!next) break;
+      entries.push(next);
+      placeWord(grid, next);
+    }
+    if (entries.length > best.entries.length) best = { grid, entries };
+    if (entries.length === 4) break;
+  }
+  return best;
+}
+
+function makeCrossGrid(grid, entries) {
+  const cells = [...grid.values()];
+  const xs = cells.map(cell => cell.x);
+  const ys = cells.map(cell => cell.y);
+  const left = Math.min(...xs);
+  const right = Math.max(...xs);
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  const container = document.querySelector('#cross-grid');
+  container.style.gridTemplateColumns = 'repeat(' + (right - left + 1) + ', minmax(0, 1fr))';
+  const starts = new Map(entries.map(entry => [cellKey(entry.x, entry.y), entry.number]));
+  const slots = new Map();
+  const elements = [];
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const key = cellKey(x, y);
+      const slot = document.createElement('span');
+      slot.className = grid.has(key) ? 'cross-cell' : 'cross-cell block';
+      if (grid.has(key)) {
+        const letter = document.createElement('span');
+        if (starts.has(key)) {
+          const number = document.createElement('small');
+          number.textContent = starts.get(key);
+          slot.append(number);
+        }
+        slot.append(letter);
+        slots.set(key, { slot, letter });
+      }
+      elements.push(slot);
+    }
+  }
+  container.replaceChildren(...elements);
+  return slots;
+}
+
+function crossClue(entry) {
+  return entry.number + (entry.across ? ' Across' : ' Down') + ' · ' + entry.meaning;
+}
+
+function selectCrossClue(entry) {
+  crossword.active = entry;
+  for (const { slot } of crossword.slots.values()) slot.classList.remove('active');
+  for (const [clue, button] of crossword.buttons) button.setAttribute('aria-pressed', String(clue === entry));
+  const complete = !entry;
+  document.querySelector('#cross-label').textContent = complete ? 'Puzzle complete' : crossClue(entry);
+  crossAnswer.disabled = complete;
+  document.querySelector('#cross-check').disabled = complete;
+  crossAnswer.value = '';
+  if (complete) {
+    crossAnswer.placeholder = '';
+    return;
+  }
+  const pattern = wordCells(entry).map(({ x, y }) => {
+    const { slot, letter } = crossword.slots.get(cellKey(x, y));
+    slot.classList.add('active');
+    return letter.textContent || '_';
+  });
+  crossAnswer.placeholder = pattern.join(' ') + ' · ' + entry.answer.length + ' letters';
+}
+
+function startCrossword(pool) {
+  const { grid, entries } = buildCrossword(pool);
+  entries.sort((a, b) => a.y - b.y || a.x - b.x || Number(b.across) - Number(a.across));
+  const numbers = new Map();
+  for (const entry of entries) {
+    const key = cellKey(entry.x, entry.y);
+    if (!numbers.has(key)) numbers.set(key, numbers.size + 1);
+    entry.number = numbers.get(key);
+  }
+  crossword = { entries, slots: makeCrossGrid(grid, entries), buttons: new Map(), solved: new Set() };
+  for (const entry of entries) {
+    const button = gameButton(crossClue(entry));
+    button.addEventListener('click', () => {
+      selectCrossClue(entry);
+      crossAnswer.focus();
+    });
+    crossword.buttons.set(entry, button);
+  }
+  document.querySelector('#cross-clues').replaceChildren(...crossword.buttons.values());
+  document.querySelector('#cross-count').textContent = '0 / ' + entries.length + ' clues';
+  selectCrossClue(entries[0]);
+  status.textContent = 'Choose a clue or start with the highlighted one.';
+}
+
+function submitCrossword(event) {
+  event.preventDefault();
+  const entry = crossword.active;
+  if (!entry) return;
+  if (crosswordSpelling(crossAnswer.value) !== entry.answer) {
+    status.textContent = 'Try again. Use the crossing letters as hints.';
+    crossAnswer.select();
+    return;
+  }
+  for (const { x, y, letter } of wordCells(entry)) {
+    crossword.slots.get(cellKey(x, y)).letter.textContent = letter;
+  }
+  crossword.solved.add(entry);
+  const button = crossword.buttons.get(entry);
+  button.disabled = true;
+  button.textContent = crossClue(entry) + ' ✓';
+  document.querySelector('#cross-count').textContent = crossword.solved.size + ' / ' + crossword.entries.length + ' clues';
+  speak(spokenText(entry));
+  const next = crossword.entries.find(clue => !crossword.solved.has(clue));
+  selectCrossClue(next);
+  status.textContent = (next ? 'Correct! ' : '🎉 Crossword complete! ') + entry.character + ' · ' + entry.pinyin;
+  if (next) crossAnswer.focus();
+}
+
+function startRound() {
+  if (round) clearTimeout(round.timer);
+  if (voiceOn) synth.cancel();
+  const hsk = Boolean(hskDecks[theme.value]);
+  picturesOption.disabled = hsk;
+  pickPictures.disabled = hsk;
+  if (hsk && mode.value === 'picture') mode.value = 'english';
+  if (hsk && pickClue.value === 'picture') pickClue.value = 'english';
+  const pool = wordsByDeck[theme.value];
+  studySummary.textContent = 'Study this deck (' + pool.length + (hsk ? ' characters)' : ' words)');
+  hskSource.hidden = !hsk;
+  wordList.replaceChildren(...pool.map(makeWordEntry));
+  if (activity === 'flip') startFlipRound();
+  else if (activity === 'pick') startQuiz(pool);
+  else startCrossword(pool);
+}
+
+for (const button of activityButtons) {
+  button.addEventListener('click', () => {
+    const next = button.dataset.activity;
+    if (activity === next) return;
+    activity = next;
+    for (const control of activityButtons) control.setAttribute('aria-pressed', String(control === button));
+    flipPanel.hidden = flipSetting.hidden = sizeSetting.hidden = activity !== 'flip';
+    pickPanel.hidden = pickSetting.hidden = activity !== 'pick';
+    crossPanel.hidden = activity !== 'cross';
+    startRound();
+  });
+}
+
+pickNext.addEventListener('click', () => {
+  if (quiz.index + 1 === quiz.words.length) startRound();
+  else {
+    quiz.index++;
+    showQuestion();
+  }
+  document.querySelector('#pick-choices').children[0].focus();
+});
+crossForm.addEventListener('submit', submitCrossword);
+for (const setting of [theme, mode, size, pickClue]) {
   setting.addEventListener('change', startRound);
 }
 mode.addEventListener('change', () => {
