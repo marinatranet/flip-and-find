@@ -107,7 +107,11 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
   background: #f6efd9; border-radius: 15px; font-size: clamp(25px, 6vw, 52px); line-height: 1.2;
 }
 #pick-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-#pick-choices button { min-height: 64px; font-size: clamp(24px, 5vw, 40px); }
+#pick-choices button {
+  display: grid; place-content: center; justify-items: center; gap: 3px; min-height: 76px;
+  font-size: clamp(24px, 5vw, 40px); line-height: 1.1;
+}
+.pick-reading { font-size: clamp(14px, 2.5vw, 20px); }
 #pick-choices .correct-choice { background: #d9ebd5; border-color: #7aa278; color: #244333; }
 #pick-choices .missed-choice { background: #ffebd8; border-color: #d7a17a; }
 #pick-next { justify-self: end; }
@@ -213,7 +217,7 @@ summary { cursor: pointer; min-height: 44px; align-content: center; font-weight:
       <h2 id="cross-title" lang="fr">Mots croisés</h2>
       <p id="cross-count"></p>
     </div>
-    <p class="cross-help">Choose an English clue. Type its pinyin without spaces or tone marks.</p>
+    <p class="cross-help">Choose a character clue and complete its pinyin. Type the full answer without spaces or tone marks.</p>
     <div class="cross-layout">
       <div id="cross-grid" aria-hidden="true"></div>
       <div class="cross-clues" id="cross-clues" role="group" aria-label="Across and down clues"></div>
@@ -879,8 +883,15 @@ function showQuestion() {
   const decoys = shuffle(quiz.pool.filter(word => word !== target)).slice(0, 3);
   const choices = shuffle([target, ...decoys]);
   const buttons = choices.map(word => {
-    const button = gameButton(word.character);
-    button.lang = 'zh-Hans';
+    const button = gameButton('');
+    const character = document.createElement('span');
+    character.lang = 'zh-Hans';
+    character.textContent = word.character;
+    const reading = document.createElement('span');
+    reading.className = 'pick-reading';
+    reading.lang = 'zh-Latn-pinyin';
+    reading.textContent = word.pinyin;
+    button.append(character, reading);
     button.addEventListener('click', () => {
       if (word !== target) {
         button.classList.add('missed-choice');
@@ -1024,8 +1035,13 @@ function makeCrossGrid(grid, entries) {
   return slots;
 }
 
-function crossClue(entry) {
-  return entry.number + (entry.across ? ' Across' : ' Down') + ' · ' + entry.meaning;
+function crossClue(entry, solved = false) {
+  const letters = [...entry.pinyin.normalize('NFC')].filter(letter => crosswordSpelling(letter));
+  const missing = letters.length >= 5 ? 2 : 1;
+  const firstMissing = Math.floor((letters.length - missing) / 2);
+  const hint = letters.map((letter, i) => i >= firstMissing && i < firstMissing + missing ? '＿' : letter).join('');
+  const reading = solved ? entry.pinyin : hint;
+  return entry.number + (entry.across ? ' Across' : ' Down') + ' · ' + entry.character + ' · ' + reading;
 }
 
 function selectCrossClue(entry) {
@@ -1088,7 +1104,7 @@ function submitCrossword(event) {
   crossword.solved.add(entry);
   const button = crossword.buttons.get(entry);
   button.disabled = true;
-  button.textContent = crossClue(entry) + ' ✓';
+  button.textContent = crossClue(entry, true) + ' ✓';
   document.querySelector('#cross-count').textContent = crossword.solved.size + ' / ' + crossword.entries.length + ' clues';
   speak(spokenText(entry));
   const next = crossword.entries.find(clue => !crossword.solved.has(clue));
